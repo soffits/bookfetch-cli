@@ -1,12 +1,3 @@
-"""A small, polite HTTP helper for the open sources (Gutenberg, Open Library, arXiv, Standard Ebooks).
-
-- Only URLs that match the source's allow list are fetched, including every
-  redirect hop, so nothing ever follows an arbitrary link from a page.
-- Requests to the same host (or host group) are spaced by a minimum interval.
-- Downloads refuse HTML when a file is expected, check the size and the MD5
-  when known, and are written to a temporary file that is renamed at the end.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -30,7 +21,6 @@ HTML_START = (b"<!doctype html", b"<html")
 
 
 class HttpError(BookfetchError):
-    """An HTTP error from an open source; ``status`` is the HTTP status (0 for network errors)."""
 
     def __init__(self, message: str, status: int = 0):
         super().__init__(message)
@@ -38,11 +28,10 @@ class HttpError(BookfetchError):
 
 
 class RateLimitedError(HttpError):
-    """The site asked us to slow down (HTTP 429 or 503)."""
+    pass
 
 
 class Pacer:
-    """Keeps at least ``interval`` seconds between calls to ``wait`` (per key)."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
         self.clock = clock
@@ -58,7 +47,6 @@ class Pacer:
 
 
 class Rule:
-    """Allows URLs whose host matches ``host`` (a regex) and whose path matches ``path`` (a regex)."""
 
     def __init__(self, host: str, path: str):
         self.host = re.compile(host)
@@ -81,13 +69,6 @@ class _GuardedRedirects(urllib.request.HTTPRedirectHandler):
 
 
 class Http:
-    """HTTP for one source.
-
-    ``rules``: where requests may go. ``intervals``: minimum seconds between
-    requests per host; ``groups`` maps a host to the key whose interval it
-    shares, either a dict (for example export.arxiv.org -> arxiv.org) or a
-    function of the host (for the many archive.org data servers).
-    """
 
     def __init__(
         self,
@@ -111,7 +92,6 @@ class Http:
         self.requested: list[str] = []
 
     def check(self, url: str) -> str:
-        """Return ``url`` (upgraded to https) if a rule allows it; raise otherwise."""
         u = urllib.parse.urlsplit(url)
         if u.scheme == "http" and self.upgrade_http:
             u = u._replace(scheme="https")
@@ -162,12 +142,6 @@ class Http:
         magic: bytes | None = None,
         headers: dict[str, str] | None = None,
     ) -> Path:
-        """Save ``url`` into directory ``out``; returns the final path.
-
-        Refuses HTML (a page instead of the file), checks ``magic`` (expected
-        leading bytes), Content-Length or ``size``, and ``md5`` when given. The
-        file only appears under its final name once everything checks out.
-        """
         out_dir = Path(out).expanduser()
         out_dir.mkdir(parents=True, exist_ok=True)
         with self.open(url, timeout=DOWNLOAD_TIMEOUT, headers=headers) as r:
@@ -223,7 +197,6 @@ def _int(value) -> int | None:
 
 
 def human_size(n) -> str:
-    """Bytes as a short human-readable size ('' when unknown)."""
     size = _int(n)
     if size is None or size < 0:
         return ""

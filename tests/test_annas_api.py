@@ -20,7 +20,6 @@ def make_cookie(name):
 
 
 class FakeOpener:
-    """Stands in for urllib's opener; maps URL prefixes to responses."""
 
     def __init__(self, session_holder, routes, login_ok=True):
         self.holder = session_holder
@@ -54,7 +53,6 @@ def session(routes, login_ok=True, domain_list=("a.example",)):
 
 
 def use_session(monkeypatch, s):
-    """Make the CLI use ``s`` for Anna's Archive and leave Z-Library unconfigured."""
     monkeypatch.setattr(annas.Source, "from_account", classmethod(lambda cls, account, config, browser=True: cls(s)))
     monkeypatch.setenv("ANNAS_KEY", "x")
 

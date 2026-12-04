@@ -1,5 +1,3 @@
-"""Helpers shared by the sources and the CLI."""
-
 from __future__ import annotations
 
 import os
@@ -15,31 +13,26 @@ DOWNLOAD_TIMEOUT = 600
 
 
 class BookfetchError(Exception):
-    """A user-facing error; the CLI prints it and exits non-zero."""
+    pass
 
 
 class MissingConfigError(BookfetchError):
-    """A source or account is not configured (no key, no account, unreadable secret file)."""
+    pass
 
 
 class ConfigError(BookfetchError):
-    """The config file or the account selection is invalid."""
+    pass
 
 
 class LoginError(BookfetchError):
-    """An account could not log in or is not allowed to download (no membership)."""
+    pass
 
 
 class QuotaExhaustedError(BookfetchError):
-    """An account has no downloads left today."""
+    pass
 
 
 class Account:
-    """One configured account for one source.
-
-    ``fields`` holds the source's settings as given (for example ``key_file`` or
-    ``email``). Secret values never appear in ``repr`` or ``describe``.
-    """
 
     def __init__(self, source: str, name: str, origin: str, fields: Mapping[str, str], secret_fields: tuple[str, ...] = ()):
         self.source = source
@@ -59,7 +52,6 @@ class Account:
         return self.fields.get(field, "").strip()
 
     def secret(self, field: str, what: str) -> str:
-        """The secret ``field`` given inline, else read from ``<field>_file``; empty if neither is set."""
         value = self.fields.get(field, "").strip()
         if value:
             return value
@@ -67,7 +59,6 @@ class Account:
         return read_secret_file(path, what) if path else ""
 
     def describe(self) -> str:
-        """The account's settings with secret values replaced by 'set'."""
         parts = [f"{k} set" if k in self.secret_fields else f"{k} {v}" for k, v in self.fields.items() if v]
         return ", ".join(parts) or "no settings"
 
@@ -83,14 +74,12 @@ def read_secret_file(path: str, what: str) -> str:
 
 
 def env_list(name: str, default: list[str], env: Mapping[str, str] | None = None) -> list[str]:
-    """A comma-separated environment variable, or ``default`` when unset or blank."""
     values = os.environ if env is None else env
     parsed = [d.strip() for d in values.get(name, "").split(",") if d.strip()]
     return parsed or list(default)
 
 
 def safe_filename(name: str, fallback: str = "download") -> str:
-    """Replace characters that are unsafe in file names and cap the length."""
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip()
     if name in ("", ".", ".."):
         name = fallback
@@ -105,7 +94,6 @@ def filename_from_url(url: str) -> str:
 
 
 def filename_from_disposition(value: str | None) -> str:
-    """The file name from a Content-Disposition header, if any."""
     if not value:
         return ""
     m = re.search(r"filename\*\s*=\s*[^']*'[^']*'([^;]+)", value)
@@ -116,7 +104,6 @@ def filename_from_disposition(value: str | None) -> str:
 
 
 def result(source: str, id: str, **fields) -> dict:
-    """Build a search result in the common shape shared by all sources."""
     row = {"source": source, "id": id}
     for key in ("title", "author", "publisher", "year", "language", "extension", "size"):
         value = fields.pop(key, "")
@@ -128,8 +115,6 @@ def result(source: str, id: str, **fields) -> dict:
 
 
 def source_opener(env_prefix: str, *handlers):
-    """An opener for one source. ``<PREFIX>_PROXY`` (for example ZLIB_PROXY=http://127.0.0.1:40081) sends that source,
-    and only that source, through the proxy; unset, the opener follows the environment's proxy settings as before."""
     proxy = os.environ.get(f"{env_prefix}_PROXY")
     extra = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})] if proxy else []
     return urllib.request.build_opener(*extra, *handlers)

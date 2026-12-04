@@ -1,5 +1,3 @@
-"""Command line interface for bookfetch."""
-
 from __future__ import annotations
 
 import argparse
@@ -43,14 +41,12 @@ DEFAULT_LIMIT_ALL = 5
 
 
 def add_common(p: argparse.ArgumentParser, top: bool) -> None:
-    """--config and --account work before or after the command name."""
     default = None if top else argparse.SUPPRESS
     p.add_argument("--config", metavar="PATH", default=default, help="TOML config file with accounts")
     p.add_argument("--account", metavar="NAME", default=default, help="use only this account (default: the first, then the next ones)")
 
 
 def source_list(value: str) -> list[str]:
-    """Parse ``--source``: ``all``, one name, or a comma-separated list of names."""
     names = [n.strip() for n in value.split(",") if n.strip()]
     if not names:
         raise argparse.ArgumentTypeError("expected a source name, a comma-separated list, or 'all'")
@@ -127,7 +123,7 @@ def note(msg: str) -> None:
 
 
 def source_names(selected: str | list[str]) -> list[str]:
-    if isinstance(selected, str):  # argparse leaves the default string unconverted
+    if isinstance(selected, str):
         return source_list(selected)
     return list(selected)
 
@@ -137,10 +133,6 @@ def several(selected: str | list[str]) -> bool:
 
 
 def accounts_for(cfg: config.Config, names: list[str], wanted: str | None) -> dict[str, list[Account]]:
-    """The accounts to use per source; with ``wanted``, only accounts of that name.
-
-    Raises ConfigError if ``wanted`` matches no account in any of ``names``.
-    """
     chosen = {name: cfg.select(name, wanted) for name in names}
     if wanted and not any(chosen.values()):
         known = ", ".join(a.label for name in names for a in cfg.accounts[name]) or "none"
@@ -154,7 +146,6 @@ def not_configured(name: str, wanted: str | None) -> str:
 
 
 class AccountFailed(Exception):
-    """The account that failed last, and its error."""
 
     def __init__(self, account: Account, error: BookfetchError, several: bool):
         self.account, self.error, self.several = account, error, several
@@ -164,12 +155,6 @@ class AccountFailed(Exception):
 
 
 def run_with_fallback(name: str, accounts: list[Account], cfg, action, fallback_on, browser: bool = True):
-    """Try ``action(source)`` with each account in turn.
-
-    Moves to the next account only on the errors in ``fallback_on`` and says so on
-    stderr; every account is tried at most once. Returns (account, source, value);
-    raises AccountFailed with the last error when no account worked.
-    """
     for i, account in enumerate(accounts):
         source = None
         try:
@@ -188,14 +173,6 @@ def run_with_fallback(name: str, accounts: list[Account], cfg, action, fallback_
 def for_each_source(
     selected: str | list[str], a: argparse.Namespace, cfg, action, fallback_on=(MissingConfigError, LoginError)
 ) -> tuple[int, dict]:
-    """Run ``action(source)`` for the selected sources, one account each.
-
-    With several sources they run in parallel threads, so a slow source does not
-    hold up the others; results come back per source name, in source order.
-    Unconfigured sources are skipped with a note and a failing source does not
-    stop the others. Exit code: 0 if any source worked, 1 if all configured
-    sources failed, 2 if none was configured.
-    """
     names = source_names(selected)
     chosen = accounts_for(cfg, names, a.account)
     active = []
@@ -226,7 +203,6 @@ def for_each_source(
             ok += 1
             continue
         note(f.message(name))
-        # A lone account that is merely unconfigured counts as "not configured".
         if not (isinstance(f.error, MissingConfigError) and len(chosen[name]) == 1):
             failed += 1
     if ok:
@@ -257,9 +233,6 @@ def cmd_download(a: argparse.Namespace, cfg) -> int:
     if not accounts:
         note(f"{name}: {not_configured(name, a.account)}")
         return 2
-    # Without --account, an account that cannot log in or has no downloads left
-    # hands over to the next one. Any other error may already have spent a
-    # download, so it stops here.
     fallback = (MissingConfigError, LoginError, QuotaExhaustedError)
     try:
         account, source, path = run_with_fallback(name, accounts, cfg, lambda s: s.download(ident, out=a.out, name=a.name), fallback)
@@ -285,8 +258,6 @@ def cmd_quota(a: argparse.Namespace, cfg) -> int:
         for account in chosen[name]:
             source = None
             try:
-                # Plain HTTP is enough for the profile and keeps the browser's
-                # own Z-Library session untouched when listing several accounts.
                 source = make_source(name, account, cfg, browser=False)
                 q = source.quota()
                 print(f"{account.label}: " + ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in q.items()))

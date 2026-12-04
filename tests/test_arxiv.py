@@ -1,5 +1,3 @@
-"""Offline tests: arXiv."""
-
 import pytest
 from helpers import PDF, fixture, make_http
 

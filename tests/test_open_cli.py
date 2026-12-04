@@ -1,5 +1,3 @@
-"""Offline tests: The open sources in the account list and the CLI."""
-
 import json
 from pathlib import Path
 

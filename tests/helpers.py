@@ -1,5 +1,3 @@
-"""Shared pieces for the open-source tests: a fake web behind urllib's real redirect handling, and a fake clock."""
-
 import email.message
 import io
 import urllib.request
@@ -18,10 +16,6 @@ def fixture(name: str) -> bytes:
 
 
 class FakeWeb(urllib.request.HTTPSHandler):
-    """Answers https requests from a table; everything goes through urllib's real redirect handling.
-
-    routes: {url or url prefix ending in '*': (status, body, headers) or (302, location)}.
-    """
 
     def __init__(self, routes):
         super().__init__()
@@ -68,7 +62,6 @@ class FakeClock:
 
 
 def make_http(module, routes, clock=None, headers=None):
-    """An Http for ``module`` whose opener is the fake web plus the real guarded redirect handler."""
     clock = clock or FakeClock()
     source = module.Source.__new__(module.Source)
     source.email = ""

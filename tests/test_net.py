@@ -1,5 +1,3 @@
-"""Offline tests: The shared HTTP and feed helpers used by the open sources."""
-
 import hashlib
 
 import pytest

@@ -1,11 +1,3 @@
-"""Z-Library through its JSON API (the "eapi").
-
-Login and the profile work over plain HTTP, but search and file lookups sit
-behind a browser check that is bound to a real browser. For those, the browser
-transport runs the same API calls with ``fetch`` inside a tab of a running
-Chromium, reached over the DevTools protocol (BOOKFETCH_CDP_URL).
-"""
-
 from __future__ import annotations
 
 import base64
@@ -41,8 +33,6 @@ from ..common import (
 )
 
 NAME = "zlib"
-# The official domain per Wikipedia's Z-Library article, which warns about many
-# fraudulent copies. Override with ZLIB_DOMAINS (comma-separated).
 DEFAULT_DOMAINS = ["z-lib.sk"]
 DOMAINS_ENV = "ZLIB_DOMAINS"
 ACCOUNT_FIELDS = ("email", "password", "password_file")
@@ -61,15 +51,15 @@ LANGUAGES = {
 
 
 class ZlibError(BookfetchError):
-    """A Z-Library site or API error."""
+    pass
 
 
 class ZlibLoginError(ZlibError, LoginError):
-    """The login was rejected."""
+    pass
 
 
 class ZlibQuotaError(ZlibError, QuotaExhaustedError):
-    """The account has used today's downloads."""
+    pass
 
 
 class Credentials:
@@ -77,12 +67,11 @@ class Credentials:
         self.email = email
         self.password = password
 
-    def __repr__(self) -> str:  # never show the password
+    def __repr__(self) -> str:
         return f"Credentials(email={self.email!r})"
 
 
 def load_credentials(env: Mapping[str, str] | None = None) -> Credentials | None:
-    """ZLIB_EMAIL plus ZLIB_PASSWORD (or a file named by ZLIB_PASSWORD_FILE); None if unset."""
     env = os.environ if env is None else env
     email = env.get("ZLIB_EMAIL", "").strip()
     password = env.get("ZLIB_PASSWORD", "")
@@ -99,11 +88,6 @@ def load_credentials(env: Mapping[str, str] | None = None) -> Credentials | None
 
 
 def env_account(env: Mapping[str, str] | None = None) -> Account | None:
-    """The account defined by ZLIB_EMAIL and ZLIB_PASSWORD / ZLIB_PASSWORD_FILE.
-
-    With only BOOKFETCH_CDP_URL set, an account without settings stands for
-    whoever is logged in to Z-Library in that browser.
-    """
     env = os.environ if env is None else env
     names = ("ZLIB_EMAIL", "ZLIB_PASSWORD", "ZLIB_PASSWORD_FILE")
     fields = {"email": env.get(names[0], "").strip(), "password": env.get(names[1], ""), "password_file": env.get(names[2], "").strip()}
@@ -116,7 +100,6 @@ def env_account(env: Mapping[str, str] | None = None) -> Account | None:
 
 
 def account_credentials(account: Account) -> Credentials | None:
-    """Credentials for an account; None for a browser-session-only account."""
     email = account.get("email")
     password = account.secret("password", "password")
     if not email and not password:
@@ -192,7 +175,6 @@ def decode(status: int, text: str, what: str) -> dict:
 
 
 class HttpTransport:
-    """Plain HTTP with a cookie jar. Login and profile work; search hits the browser check."""
 
     browser = False
 
@@ -243,11 +225,6 @@ FETCH_FILE_JS = """(async () => {
 
 
 class BrowserTransport:
-    """Runs eapi calls with fetch() inside a tab of a running Chromium.
-
-    It opens its own tab on the Z-Library domain and closes it again; other tabs
-    are left alone.
-    """
 
     browser = True
 
@@ -307,12 +284,9 @@ class Client:
         return decode(status, text, what or path)
 
     def login(self) -> None:
-        """Make sure the session is logged in; log in with the credentials if not."""
         if self.logged_in:
             return
         if self.transport.browser:
-            # The browser keeps one Z-Library session. Use it if it belongs to
-            # this account (or no account was given); otherwise log in again.
             try:
                 user = self.call("GET", "/eapi/user/profile").get("user") or {}
                 email = str(user.get("email") or "").strip().lower()
@@ -320,7 +294,7 @@ class Client:
                     self.logged_in = True
                     return
             except ZlibError:
-                pass  # not logged in in that browser yet
+                pass
         if not self.credentials:
             raise MissingConfigError("not logged in to Z-Library: set ZLIB_EMAIL and ZLIB_PASSWORD or ZLIB_PASSWORD_FILE")
         form = [("email", self.credentials.email), ("password", self.credentials.password)]
@@ -352,7 +326,6 @@ class Client:
         return info
 
     def fetch(self, url: str) -> tuple[bytes, str]:
-        """Fetch the file over plain HTTP; fall back to the browser if that is blocked."""
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         try:
             with self.opener.open(req, timeout=DOWNLOAD_TIMEOUT) as r:
@@ -370,12 +343,10 @@ class Client:
 
 
 def tidy_name(name: str) -> str:
-    """Drop the '(z-library.sk, 1lib.sk, ...)' tag the site adds to file names."""
     return re.sub(r"\s*\((?:[a-z0-9-]+\.[a-z]+(?:,\s*)?)+\)(?=\.[A-Za-z0-9]+$)", "", name).replace("  ", " ")
 
 
 class Source:
-    """Z-Library in the common source shape."""
 
     name = NAME
     id_help = "ID/HASH"
@@ -397,12 +368,6 @@ class Source:
 
     @classmethod
     def from_account(cls, account: Account, config, browser: bool = True) -> Source:
-        """``config`` supplies ``domains(source)`` and ``env`` (see bookfetch.config.Config).
-
-        With ``browser=False`` an account with credentials uses plain HTTP even when
-        BOOKFETCH_CDP_URL is set; that is enough for login and the profile, and it
-        leaves the browser's own Z-Library session alone.
-        """
         credentials = account_credentials(account)
         cdp = config.env.get("BOOKFETCH_CDP_URL", "").strip()
         if not credentials and not cdp:
@@ -413,7 +378,6 @@ class Source:
         return cls(Client(transport, credentials))
 
     def check_quota(self) -> None:
-        """Raise ZlibQuotaError if today's downloads are used up (costs no download)."""
         user = self.client.profile()
         try:
             today, limit = int(user["downloads_today"]), int(user["downloads_limit"])

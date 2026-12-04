@@ -1,5 +1,3 @@
-"""Offline tests: Standard Ebooks."""
-
 import base64
 import json
 import urllib.parse

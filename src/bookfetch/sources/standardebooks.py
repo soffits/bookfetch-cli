@@ -1,16 +1,3 @@
-"""Standard Ebooks: search through the open OPDS search feed, downloads from standardebooks.org.
-
-Every page on the site carries a hidden link that bans the visitor's address for
-24 hours when followed, so this module never follows links from pages: it only
-requests the search feed and download URLs built from a book's id, and the HTTP
-helper refuses anything else.
-
-Anonymous downloads are limited per address (35 in 30 seconds, 100 in 6 hours);
-bookfetch keeps a small local log and stays under both. Patrons Circle members
-can add their account email (HTTP Basic login with an empty password), which
-lifts that limit.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -33,14 +20,12 @@ ANONYMOUS = True
 DEFAULT_DOMAINS = ["standardebooks.org"]
 DOMAINS_ENV = ""
 ACCOUNT_FIELDS = ("email",)
-# The email is the whole credential (the password is empty), so treat it as a secret.
 SECRET_FIELDS = ("email",)
 NOT_CONFIGURED = "works without an account"
 
 BASE = "https://standardebooks.org"
 INTERVAL = 2.0
 MAX_PER_PAGE = 60
-# --ext -> (file name suffix, link title in the feed, extension shown)
 FORMATS = {
     "epub": (".epub", "Recommended compatible epub", "epub"),
     "advanced": ("_advanced.epub", "Advanced epub", "epub"),
@@ -48,11 +33,9 @@ FORMATS = {
     "azw3": (".azw3", "Amazon Kindle azw3", "azw3"),
 }
 ALIASES = {"epub3": "advanced", "advanced-epub": "advanced", "kobo": "kepub", "kindle": "azw3", "mobi": "azw3"}
-# Path segments are lowercase words joined by '-'; several translators are joined by '_'.
 SLUG = r"[a-z0-9]+(?:[-_][a-z0-9]+)*"
 BOOK = rf"{SLUG}(?:/{SLUG})+"
 ID_RE = re.compile(rf"({BOOK})(?::([a-z0-9-]+))?")
-# Anonymous per-address limits are 35 per 30 s and 100 per 6 h; stay a little under them.
 WINDOWS = ((30.0, 30), (6 * 3600.0, 90))
 
 RULES = [
@@ -63,11 +46,11 @@ RULES = [
 
 
 class StandardEbooksError(BookfetchError):
-    """A Standard Ebooks error."""
+    pass
 
 
 class PatronLoginError(StandardEbooksError, LoginError):
-    """The configured email is not accepted as a Patrons Circle login."""
+    pass
 
 
 def env_account(env: Mapping[str, str] | None = None) -> Account | None:
@@ -83,7 +66,6 @@ def format_key(ext: str | None) -> str | None:
 
 
 def parse_id(value: str) -> tuple[str, str]:
-    """'jane-austen/pride-and-prejudice[:azw3]' (or the book's URL) -> (path, format key)."""
     value = value.strip()
     if value.startswith(f"{BASE}/ebooks/"):
         value = value[len(f"{BASE}/ebooks/") :].rstrip("/")
@@ -105,7 +87,6 @@ def search_url(query: str, limit: int) -> str:
     return f"{BASE}/feeds/opds/all?" + urllib.parse.urlencode(params)
 
 
-# The public Atom feed of the 15 latest books; the OPDS one of the same name wants a Patrons Circle login.
 NEW_RELEASES_URL = f"{BASE}/feeds/atom/new-releases"
 
 
@@ -146,7 +127,6 @@ def parse_search(data: bytes, ext: str | None = None) -> list[dict]:
 
 
 class DownloadLog:
-    """Times of recent anonymous downloads, kept in a small JSON file so separate runs share it."""
 
     def __init__(self, path: Path | None, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep):
         self.path = path
@@ -172,7 +152,6 @@ class DownloadLog:
             pass
 
     def reserve(self) -> None:
-        """Wait (or refuse) so this download stays under the anonymous limits, then record it."""
         now = self.clock()
         times = [t for t in self._load() if now - t < WINDOWS[-1][0]]
         long_span, long_max = WINDOWS[-1]
@@ -260,7 +239,6 @@ class Source(OpenSource):
         return parse_search(data, ext)[:limit]
 
     def new_releases(self, limit: int = 10) -> list[dict]:
-        """The newest books, newest first (one request)."""
         if limit <= 0:
             return []
         data = self._call(lambda: self.http.get(NEW_RELEASES_URL, accept="application/atom+xml"))

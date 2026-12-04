@@ -17,7 +17,6 @@ FILE = json.dumps({"success": 1, "file": {"downloadLink": LINK, "extension": "ep
 
 
 class FakeTransport:
-    """Maps (method, path) to (status, text) and records calls."""
 
     def __init__(self, routes, browser=False, file_bytes=None):
         self.routes = routes

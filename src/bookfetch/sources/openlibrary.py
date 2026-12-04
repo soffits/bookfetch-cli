@@ -1,12 +1,3 @@
-"""Open Library search with files from the Internet Archive (archive.org).
-
-Only public items are offered: search asks Open Library for works with a
-public ebook, then one archive.org query drops audio items (LibriVox) and
-access-restricted (lending-only) items. A download reads the item's file list
-and picks a public, unencrypted EPUB, PDF or text file; lending copies and DRM
-files (LCP, ACS) are never fetched. Requests are spaced about 1 second apart.
-"""
-
 from __future__ import annotations
 
 import json
@@ -30,11 +21,9 @@ env_account = no_account
 OL = "https://openlibrary.org"
 IA = "https://archive.org"
 INTERVAL = 1.0
-# Asking for editions.* drops the availability field, so only work-level fields are used.
 FIELDS = "key,title,author_name,first_publish_year,language,ia,ebook_access,availability"
 IA_ID = r"[A-Za-z0-9][A-Za-z0-9._-]{1,99}"
 ID_RE = re.compile(rf"({IA_ID})(?::(epub|pdf|txt))?")
-# --ext -> archive.org file formats, best first.
 FORMATS = {
     "epub": ("EPUB",),
     "pdf": ("Text PDF", "Additional Text PDF", "Image Container PDF", "PDF"),
@@ -43,7 +32,6 @@ FORMATS = {
 EXTENSIONS = {"EPUB": "epub", "DjVuTXT": "txt"}
 DRM_NAME_RE = re.compile(r"(_lcp\.epub|\.lcpdf|_encrypted\.pdf|\.acsm)$", re.I)
 MAGIC = {"epub": b"PK", "pdf": b"%PDF"}
-# ISO 639-1 -> the MARC codes Open Library uses.
 LANGUAGES = {
     "en": "eng", "fr": "fre", "de": "ger", "es": "spa", "it": "ita", "pt": "por", "ru": "rus", "zh": "chi", "ja": "jpn",
     "nl": "dut", "la": "lat", "pl": "pol", "sv": "swe", "fi": "fin", "da": "dan", "no": "nor", "el": "gre", "ko": "kor",
@@ -55,13 +43,12 @@ RULES = [
     Rule(r"archive\.org", r"/advancedsearch\.php"),
     Rule(r"archive\.org", rf"/metadata/{IA_ID}"),
     Rule(r"archive\.org", rf"/download/{IA_ID}/[^?#]+"),
-    # /download/ redirects to the data server that holds the item.
     Rule(r"[a-z0-9-]+(\.[a-z0-9-]+)?\.archive\.org", rf"/(\d+/)?items/{IA_ID}/[^?#]+"),
 ]
 
 
 class OpenLibraryError(BookfetchError):
-    """An Open Library or Internet Archive error."""
+    pass
 
 
 def host_group(host: str) -> str:
@@ -69,7 +56,6 @@ def host_group(host: str) -> str:
 
 
 def parse_id(value: str) -> tuple[str, str | None]:
-    """'IDENTIFIER' or 'IDENTIFIER:pdf' -> (identifier, ext or None)."""
     m = ID_RE.fullmatch(value.strip())
     if not m:
         raise OpenLibraryError(f"not an archive.org identifier: {value!r}")
@@ -93,12 +79,6 @@ def search_url(query: str, lang: str | None, limit: int) -> str:
 
 
 def candidates(doc: dict) -> list[str]:
-    """archive.org identifiers worth checking for one work, best first (a few at most).
-
-    The work's ``availability`` names its best open scan. The work's ``ia`` list
-    mixes public and lending-only scans and audio items, so those are only
-    candidates; the archive.org check in ``public_text_items`` sorts them out.
-    """
     found: list[str] = []
     avail = doc.get("availability") or {}
     if avail.get("status") == "open" and not avail.get("is_restricted") and avail.get("identifier"):
@@ -108,7 +88,6 @@ def candidates(doc: dict) -> list[str]:
 
 
 def parse_search(data: bytes) -> list[dict]:
-    """Works with candidate identifiers, before the archive.org check."""
     try:
         docs = json.loads(data).get("docs") or []
     except (ValueError, AttributeError):
@@ -133,7 +112,6 @@ def items_url(ids: list[str]) -> str:
 
 
 def public_text_items(data: bytes) -> dict[str, dict]:
-    """identifier -> item for items that are books (not audio) and not access-restricted."""
     try:
         docs = json.loads(data)["response"]["docs"]
     except (ValueError, KeyError, TypeError):
@@ -196,7 +174,6 @@ def to_rows(works: list[dict], items: dict[str, dict], ext: str | None, limit: i
 
 
 def choose_file(meta: dict, wanted: str | None) -> tuple[dict, str]:
-    """The public, unencrypted file to download and its extension; raises if there is none."""
     m = meta.get("metadata") or {}
     ident = m.get("identifier", "this item")
     if not meta.get("files"):

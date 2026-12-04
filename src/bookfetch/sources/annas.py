@@ -1,10 +1,3 @@
-"""Anna's Archive: login, search page parsing, and the member download API.
-
-Search pages sit behind a bot check that lets logged-in members through, so the
-client logs in with the secret key first and keeps the session cookie for the run.
-Downloads use the member JSON API (/dyn/api/fast_download.json).
-"""
-
 from __future__ import annotations
 
 import datetime
@@ -38,8 +31,6 @@ from ..common import (
 )
 
 NAME = "annas"
-# Official domains as listed on Wikipedia and the site's own footer. Override
-# with ANNAS_DOMAINS (comma-separated) when they change; check Wikipedia first.
 DEFAULT_DOMAINS = ["annas-archive.pk", "annas-archive.gl", "annas-archive.gd"]
 DOMAINS_ENV = "ANNAS_DOMAINS"
 ACCOUNT_FIELDS = ("key", "key_file")
@@ -50,23 +41,22 @@ MD5_RE = re.compile(r"[0-9a-f]{32}")
 
 
 class AnnasError(BookfetchError):
-    """An Anna's Archive site or API error."""
+    pass
 
 
 class MissingKeyError(MissingConfigError):
-    """The secret key could not be loaded."""
+    pass
 
 
 class AnnasLoginError(AnnasError, LoginError):
-    """The key was rejected or no domain was reachable."""
+    pass
 
 
 class NoDownloadsLeftError(AnnasError, QuotaExhaustedError):
-    """The account has used today's fast downloads."""
+    pass
 
 
 def env_account(env: Mapping[str, str] | None = None, key_file: str | None = None) -> Account | None:
-    """The account defined by ANNAS_KEY / ANNAS_KEY_FILE, or by the --annas-key-file flag."""
     env = os.environ if env is None else env
     if key_file:
         return Account(NAME, "env", "--annas-key-file", {"key_file": key_file}, SECRET_FIELDS)
@@ -88,11 +78,6 @@ def account_key(account: Account) -> str:
 
 
 def load_key(key_file: str | None = None, env: Mapping[str, str] | None = None) -> str:
-    """Return the member secret key.
-
-    Precedence: an explicit ``key_file`` (the --annas-key-file flag), then the
-    ANNAS_KEY environment variable, then the file named by ANNAS_KEY_FILE.
-    """
     env = os.environ if env is None else env
     if key_file:
         return _read_key_file(key_file)
@@ -121,7 +106,6 @@ def clean(s: str) -> str:
 
 
 def parse_results(page: str) -> list[dict[str, str]]:
-    """Parse result blocks from a search page into dicts."""
     results = []
     for block in page.split(RESULT_SPLIT)[1:]:
         md5 = re.search(r'href="/md5/([0-9a-f]{32})"', block)
@@ -147,7 +131,6 @@ MEMBERSHIP_LINE = re.compile(r"(<div[^>]*>)\s*Membership:\s*<strong>(.*?)</stron
 
 
 def _iso_date(text: str) -> str:
-    """Turn 'November 17, 2026' into '2026-11-17'; leave anything else as it is."""
     try:
         return datetime.datetime.strptime(text.strip(), "%B %d, %Y").date().isoformat()
     except ValueError:
@@ -155,12 +138,6 @@ def _iso_date(text: str) -> str:
 
 
 def parse_quota(page: str) -> dict[str, str]:
-    """Read membership and fast download usage from the /account/ page.
-
-    A lapsed membership stays on the page as a struck-through line (``line-through``) with its tier and end
-    date, followed by a plain ``Membership: None`` line. Only a line that is not struck through and not
-    ``None`` counts as an active membership; the fast download usage line only exists for those.
-    """
     active = expired = ""
     for opening, tier_html, rest in MEMBERSHIP_LINE.findall(page):
         tier = clean(tier_html)
@@ -173,7 +150,7 @@ def parse_quota(page: str) -> dict[str, str]:
         elif not active:
             active = f"{tier} (until {date})" if date else tier
     if not active:
-        if not MEMBERSHIP_LINE.search(page):  # layout not recognised
+        if not MEMBERSHIP_LINE.search(page):
             return {"membership": "?", "fast_downloads_used": "?"}
         return {"membership": f"none ({expired})" if expired else "none"}
     u = re.search(r"Fast downloads used[^:]*:\s*(.*?)<a ", page, re.S)
@@ -181,12 +158,11 @@ def parse_quota(page: str) -> dict[str, str]:
 
 
 def clean_keep_tags(s: str) -> str:
-    """Text of an HTML fragment with tags replaced by spaces (so words do not run together)."""
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s))).strip()
 
 
 class Session:
-    def __repr__(self) -> str:  # never show the key
+    def __repr__(self) -> str:
         return f"Session(base={self.base!r})"
 
     def __init__(self, key: str, opener: urllib.request.OpenerDirector | None = None, domain_list: list[str] | None = None):
@@ -204,7 +180,6 @@ class Session:
         return any(c.name.startswith("aa_account_id") for c in self.jar)
 
     def login(self) -> None:
-        """Log in on the first reachable official domain."""
         errors = []
         for d in self.domains:
             try:
@@ -213,7 +188,7 @@ class Session:
                     self.base = f"https://{d}"
                     return
                 errors.append(f"{d}: key rejected")
-            except (OSError, http.client.HTTPException) as e:  # network or HTTP error; try the next domain
+            except (OSError, http.client.HTTPException) as e:
                 errors.append(f"{d}: {e}")
         raise AnnasLoginError("login failed: " + "; ".join(errors))
 
@@ -239,7 +214,6 @@ class Session:
         return parse_quota(self.get("/account/"))
 
     def fast_download_info(self, md5: str) -> dict:
-        """Call the member download API. Every call counts against the daily quota."""
         if not self.base:
             self.login()
         url = f"{self.base}/dyn/api/fast_download.json?" + urllib.parse.urlencode({"md5": md5, "key": self.key})
@@ -279,7 +253,6 @@ class Session:
 
 
 def split_info(info: str) -> dict[str, str]:
-    """Pull language, extension, size and year out of a result's summary line."""
     out = {"language": "", "extension": "", "size": "", "year": ""}
     for part in (p.strip() for p in info.split("·")):
         if not out["language"] and re.fullmatch(r".+\[[a-z]{2,3}(-[A-Za-z]+)?\]", part):
@@ -294,7 +267,6 @@ def split_info(info: str) -> dict[str, str]:
 
 
 class Source:
-    """Anna's Archive in the common source shape."""
 
     name = NAME
     id_help = "MD5"
@@ -309,7 +281,6 @@ class Source:
 
     @classmethod
     def from_account(cls, account: Account, config, browser: bool = True) -> Source:
-        """``config`` supplies ``domains(source)`` (see bookfetch.config.Config)."""
         return cls(Session(account_key(account), domain_list=config.domains(NAME)))
 
     def search(self, query: str, ext: str | None = None, lang: str | None = None, limit: int = 10) -> list[dict]:

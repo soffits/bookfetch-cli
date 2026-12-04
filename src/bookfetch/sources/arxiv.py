@@ -1,10 +1,3 @@
-"""arXiv: search through the official API (export.arxiv.org), PDFs from arxiv.org.
-
-arXiv's API terms ask for no more than one request every three seconds on a
-single connection, so every request to either host waits for that gap. A 403
-means arXiv has blocked the address; bookfetch stops and says so.
-"""
-
 from __future__ import annotations
 
 import re
@@ -65,11 +58,10 @@ RULES = [
 
 
 class ArxivError(BookfetchError):
-    """An arXiv error."""
+    pass
 
 
 def parse_id(value: str) -> str:
-    """An arXiv id from an id, 'arxiv:ID', or an abs/pdf URL; keeps the version and old-style ids like hep-th/9901001."""
     value = value.strip()
     m = URL_RE.fullmatch(value) or ID_RE.fullmatch(value)
     if not m:
@@ -78,13 +70,6 @@ def parse_id(value: str) -> str:
 
 
 def build_queries(query: str) -> list[dict[str, str]]:
-    """API parameter sets to try in order.
-
-    An id or abs/pdf URL becomes an id lookup and raw field syntax (ti:, au:,
-    cat:, ...) is passed through. Free text first tries the words as a title
-    phrase, which ranks well-known papers first; if that finds nothing, all the
-    significant words must appear somewhere.
-    """
     q = query.strip()
     try:
         return [{"id_list": parse_id(q)}]
@@ -119,7 +104,7 @@ def parse_search(data: bytes) -> list[dict]:
     rows = []
     for entry in feeds.parse(data).entries:
         if "/abs/" not in entry.id:
-            continue  # the API reports query errors as an entry without an abs link
+            continue
         ident = short_id(entry.id)
         x = entry.extra
         rows.append(

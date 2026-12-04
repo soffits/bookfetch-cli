@@ -1,5 +1,3 @@
-"""Offline tests: Open Library and the Internet Archive."""
-
 import hashlib
 import json
 import urllib.parse
@@ -21,9 +19,7 @@ def test_openlibrary_search_filters_audio_lending_and_restricted():
     assert rows[0]["publisher"] == "London : T. Nelson" and rows[0]["year"] == "1900" and rows[1]["year"] == "1896"
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(web.requests[0].full_url).query)
     assert q["ebook_access"] == ["public"] and q["q"] == ["pride and prejudice language:eng"]
-    # The borrowable work is never asked about.
     assert "prideprejudicemo0000exam" not in web.requests[1].full_url
-    # openlibrary.org and archive.org are paced separately (different services).
     assert len(web.requests) == 2 and clock.slept == []
 
 
@@ -49,7 +45,6 @@ def test_openlibrary_refuses_restricted_and_drm_even_if_not_flagged():
     meta = json.loads(fixture("ia_metadata_restricted.json"))
     with pytest.raises(openlibrary.OpenLibraryError, match="lending-only"):
         openlibrary.choose_file(meta, None)
-    # Even without the item flag, private and encrypted files are never chosen.
     del meta["metadata"]["access-restricted-item"]
     with pytest.raises(openlibrary.OpenLibraryError, match="no public"):
         openlibrary.choose_file(meta, None)

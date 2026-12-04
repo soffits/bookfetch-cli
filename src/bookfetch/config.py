@@ -1,19 +1,3 @@
-"""Accounts and settings: environment variables plus an optional TOML config file.
-
-The environment variables define one account per source, named ``env``, which
-comes first. The config file adds more accounts, in file order::
-
-    [annas.accounts.main]
-    key_file = "~/.secrets/annas-key"
-
-    [zlib.accounts.me]
-    email = "a@example.com"
-    password_file = "~/.secrets/zlib-password"
-
-    [zlib]
-    domains = ["z-lib.sk"]
-"""
-
 from __future__ import annotations
 
 import os
@@ -27,8 +11,6 @@ from .common import Account, ConfigError, env_list
 from .sources import SOURCES
 
 ENV_ACCOUNT = "env"
-# Sources that work without an account get a built-in account with this name,
-# used after any configured ones.
 ANONYMOUS_ACCOUNT = "anonymous"
 _warned: set[str] = set()
 
@@ -39,7 +21,6 @@ def default_path(env: Mapping[str, str]) -> Path:
 
 
 def resolve_path(flag: str | None, env: Mapping[str, str]) -> tuple[Path, bool]:
-    """The config path and whether it was asked for explicitly (--config or BOOKFETCH_CONFIG)."""
     explicit = flag or env.get("BOOKFETCH_CONFIG", "").strip()
     if explicit:
         return Path(explicit).expanduser(), True
@@ -58,12 +39,10 @@ class Config:
         return f"Config(path={str(self.path)!r}, accounts={[a.label for accs in self.accounts.values() for a in accs]})"
 
     def domains(self, source: str) -> list[str]:
-        """Domains for a source: the environment variable, else the config file, else the built-in list."""
         module = SOURCES[source]
         return env_list(module.DOMAINS_ENV, self.file_domains.get(source) or module.DEFAULT_DOMAINS, self.env)
 
     def select(self, source: str, name: str | None = None) -> list[Account]:
-        """All accounts of a source in order, or only the one called ``name``."""
         accounts = self.accounts[source]
         return [a for a in accounts if a.name == name] if name else list(accounts)
 
@@ -130,12 +109,6 @@ def load(
     overrides: Mapping[str, Account] | None = None,
     warn=None,
 ) -> Config:
-    """Read the environment and the config file.
-
-    ``overrides`` replace a source's environment account (the --annas-key-file flag).
-    A missing default config file is fine; a missing file named by --config or
-    BOOKFETCH_CONFIG is an error.
-    """
     env = os.environ if env is None else env
     warn = warn or (lambda msg: print(f"bookfetch: {msg}", file=sys.stderr))
     path, explicit = resolve_path(flag, env)
@@ -161,8 +134,6 @@ def load(
     for name, module in SOURCES.items():
         others = file_accounts.get(name, [])
         first = (overrides or {}).get(name) or module.env_account(env)
-        # An environment account without settings (Z-Library with only a browser
-        # session) is kept only when nothing else is configured for the source.
         if first and (first.fields or not others):
             config.accounts[name].append(first)
         config.accounts[name].extend(others)

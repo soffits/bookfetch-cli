@@ -1,5 +1,3 @@
-"""Offline tests: Project Gutenberg."""
-
 import json
 
 import pytest
@@ -35,9 +33,7 @@ def test_gutenberg_download_fetches_entry_then_file(tmp_path):
     http, web, clock = make_http(gutenberg, routes)
     path = gutenberg.Source(http=http).download("1342", out=tmp_path)
     assert path.name == "Pride and Prejudice - Austen, Jane.epub" and path.read_bytes() == EPUB
-    # http:// in the redirect was upgraded to https, and the gap between requests kept.
     assert [r.full_url for r in web.requests][-1].startswith("https://www.gutenberg.org/cache/")
-    # One gap before the file request; the redirect hop belongs to the same request.
     assert clock.slept == [2.0]
 
 

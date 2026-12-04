@@ -25,7 +25,6 @@ def pytest_configure(config):
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch, tmp_path):
-    """Keep the user's real accounts, config file and download log out of every test."""
     for name in ENV_VARS:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
@@ -34,7 +33,6 @@ def clean_env(monkeypatch, tmp_path):
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
-    """Tests never reach the real sites; only loopback connections (the fake CDP server) are allowed."""
     real_connect = socket.socket.connect
 
     def connect(self, address):
@@ -48,7 +46,6 @@ def no_network(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def only_marked_open_sources(request):
-    """Tests written for the account sources see only annas and zlib, unless marked open_sources."""
     if request.node.get_closest_marker("open_sources") is not None:
         yield
         return
@@ -57,4 +54,4 @@ def only_marked_open_sources(request):
         SOURCES.pop(name, None)
     yield
     SOURCES.clear()
-    SOURCES.update(saved)  # keeps the original order
+    SOURCES.update(saved)

@@ -1,5 +1,3 @@
-"""``bookfetch source``: the media hub source protocol, with fake sources (no network)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -11,7 +9,6 @@ import pytest
 from bookfetch import cli, protocol
 from bookfetch.common import BookfetchError, result
 
-# Every source stays registered, the open ones included; nothing here reaches the network.
 pytestmark = pytest.mark.open_sources
 
 

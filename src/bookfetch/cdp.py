@@ -1,10 +1,3 @@
-"""A minimal Chrome DevTools Protocol client using only the standard library.
-
-It speaks just enough WebSocket (RFC 6455) to send masked text frames and read
-text, continuation, ping and close frames, which is all CDP needs. Targets are
-listed and opened through the DevTools HTTP endpoints (/json/list, /json/new).
-"""
-
 from __future__ import annotations
 
 import base64
@@ -25,7 +18,7 @@ OP_CONT, OP_TEXT, OP_BINARY, OP_CLOSE, OP_PING, OP_PONG = 0x0, 0x1, 0x2, 0x8, 0x
 
 
 class CDPError(BookfetchError):
-    """The browser could not be reached or a DevTools command failed."""
+    pass
 
 
 def accept_key(key: str) -> str:
@@ -33,7 +26,6 @@ def accept_key(key: str) -> str:
 
 
 def encode_frame(payload: bytes, opcode: int = OP_TEXT, mask: bytes | None = None) -> bytes:
-    """Encode one final client frame. Client frames must be masked."""
     mask = os.urandom(4) if mask is None else mask
     head = bytes([0x80 | opcode])
     n = len(payload)
@@ -55,7 +47,6 @@ def apply_mask(data: bytes, mask: bytes) -> bytes:
 
 
 def read_frame(recv) -> tuple[bool, int, bytes]:
-    """Read one frame with ``recv(n)`` (which must return exactly n bytes)."""
     b0, b1 = recv(2)
     fin, opcode = bool(b0 & 0x80), b0 & 0x0F
     n = b1 & 0x7F
@@ -145,7 +136,6 @@ class WebSocket:
 
 
 class Page:
-    """A DevTools session attached to one page target."""
 
     def __init__(self, ws: WebSocket):
         self.ws = ws
@@ -158,13 +148,12 @@ class Page:
         while True:
             msg = json.loads(self.ws.recv_text())
             if msg.get("id") != msg_id:
-                continue  # an event or a stale reply
+                continue
             if "error" in msg:
                 raise CDPError(f"{method}: {msg['error'].get('message', msg['error'])}")
             return msg.get("result", {})
 
     def evaluate(self, expression: str):
-        """Evaluate JS in the page, awaiting promises, and return the value."""
         r = self.call("Runtime.evaluate", expression=expression, awaitPromise=True, returnByValue=True)
         if "exceptionDetails" in r:
             d = r["exceptionDetails"]
@@ -174,7 +163,6 @@ class Page:
 
 
 class Browser:
-    """The DevTools HTTP endpoint of a running Chromium (e.g. http://127.0.0.1:9222)."""
 
     def __init__(self, endpoint: str, timeout: float = 60):
         self.endpoint = endpoint.rstrip("/")
@@ -199,7 +187,7 @@ class Browser:
             return self._json(path, method="PUT")
         except urllib.error.HTTPError:
             try:
-                return self._json(path)  # older Chromium only accepts GET
+                return self._json(path)
             except urllib.error.HTTPError as e:
                 raise CDPError(f"cannot open a tab: HTTP {e.code}") from None
 

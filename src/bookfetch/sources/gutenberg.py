@@ -1,13 +1,3 @@
-"""Project Gutenberg through its official OPDS catalog feed.
-
-Gutenberg asks programs to use its catalog feeds rather than the web pages, so
-search uses the OPDS search feed and nothing else. A download makes one request
-for the book's own OPDS entry (title, author, sizes) and then fetches the file.
-Requests to gutenberg.org are spaced at least 2 seconds apart.
-
-Gutenberg plans to retire this XML feed in 2027.
-"""
-
 from __future__ import annotations
 
 import json
@@ -31,7 +21,6 @@ env_account = no_account
 
 BASE = "https://www.gutenberg.org"
 INTERVAL = 2.0
-# --ext value -> (Gutenberg format suffix, file extension). The first is the default.
 FORMATS = {
     "epub": ("epub3.images", "epub"),
     "epub-noimages": ("epub.noimages", "epub"),
@@ -57,18 +46,16 @@ RULES = [
 
 
 class GutenbergError(BookfetchError):
-    """A Project Gutenberg error."""
+    pass
 
 
 def format_key(ext: str | None) -> str | None:
-    """The FORMATS key for an --ext value; None if Gutenberg doesn't offer it."""
     key = (ext or "epub").lower().lstrip(".")
     key = ALIASES.get(key, key)
     return key if key in FORMATS else None
 
 
 def parse_id(value: str) -> tuple[str, str]:
-    """'1342' or '1342:txt' -> ('1342', 'txt')."""
     m = ID_RE.fullmatch(value.strip().lower())
     key = format_key(m.group(2)) if m else None
     if not m or not key:
@@ -83,12 +70,10 @@ def search_url(query: str, lang: str | None) -> str:
     return f"{BASE}/ebooks/search.opds/?" + urllib.parse.urlencode({"query": q})
 
 
-# Gutendex (gutendex.com) is a JSON view of the same catalog that sorts by popularity; the Gutenberg feeds cannot.
 POPULAR_URL = "https://gutendex.com/books/?sort=popular"
 
 
 def parse_popular(data: bytes) -> list[dict]:
-    """Book rows from a Gutendex page, in its popularity order."""
     rows = []
     for book in json.loads(data).get("results", []):
         if book.get("media_type") != "Text" or not book.get("id"):
@@ -109,7 +94,6 @@ def parse_popular(data: bytes) -> list[dict]:
 
 
 def parse_search(data: bytes, ext: str | None = None) -> list[dict]:
-    """Book entries from a search feed (author, subject and other navigation entries are skipped)."""
     key = format_key(ext)
     if not key:
         return []
@@ -140,7 +124,6 @@ def parse_search(data: bytes, ext: str | None = None) -> list[dict]:
 
 
 def parse_book(data: bytes, number: str) -> dict:
-    """Title, author, language and {format suffix: size} from a book's own OPDS feed."""
     info = {"title": "", "author": "", "language": "", "sizes": {}}
     for entry in feeds.parse(data).entries:
         info["title"] = info["title"] or entry.title
@@ -176,7 +159,6 @@ class Source(OpenSource):
         return parse_search(data, ext)[: max(limit, 0)]
 
     def popular(self, limit: int = 10) -> list[dict]:
-        """The most downloaded books, most popular first (one request, to Gutendex; the files still come from gutenberg.org)."""
         return parse_popular(self.http.get(POPULAR_URL, accept="application/json"))[: max(limit, 0)]
 
     def download(self, id: str, out: str | Path = ".", name: str | None = None) -> Path:

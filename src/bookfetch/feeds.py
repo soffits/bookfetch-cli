@@ -1,10 +1,3 @@
-"""A small Atom / OPDS 1 reader shared by the Gutenberg, arXiv and Standard Ebooks sources.
-
-It only reads data. Links are returned as data for the caller to look at; the
-sources build every URL they request from fixed patterns and never follow a
-link just because a page contains it.
-"""
-
 from __future__ import annotations
 
 import re
@@ -25,7 +18,7 @@ NOT_FREE = ("/buy", "/borrow", "/sample", "/subscribe")
 
 
 class FeedError(BookfetchError):
-    """The response is not a readable Atom feed."""
+    pass
 
 
 @dataclass
@@ -53,7 +46,6 @@ class Entry:
     extra: dict[str, str] = field(default_factory=dict)
 
     def acquisitions(self) -> list[Link]:
-        """Free acquisition links (no buy, borrow, sample or subscribe), without data: URIs."""
         return [
             link
             for link in self.links
@@ -71,7 +63,6 @@ class Feed:
 
 
 def text(value: str | None) -> str:
-    """Collapse whitespace (arXiv titles contain line breaks)."""
     return re.sub(r"\s+", " ", value or "").strip()
 
 
@@ -81,7 +72,6 @@ def _find(el: ET.Element, path: str) -> str:
 
 
 def parse(data: bytes) -> Feed:
-    """Parse an Atom feed. Raises FeedError on anything that isn't one (for example an HTML page)."""
     try:
         root = ET.fromstring(data)
     except ET.ParseError as e:

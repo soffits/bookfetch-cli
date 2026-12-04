@@ -1,16 +1,3 @@
-"""``bookfetch source``: bookfetch as a source for media hubs.
-
-Speaks the JSON source protocol of dsh-media-hub (docs/source-protocol.md
-there): ``search``, ``info``, ``download``, ``cover`` and ``trending``, each with
-``--json``. A work's id is ``SOURCE:ID`` without a format (``gutenberg:1342``);
-``download --format`` picks the file. Kinds: ``ebook`` (every book source)
-and ``paper`` (arXiv). Errors go to stderr, the last line saying what failed;
-a search where only some sources fail still answers with the others.
-
-Network rules stay the ones of each source: the proxy variables
-(``ANNAS_PROXY``, ``ZLIB_PROXY``), allow-listed URLs and pacing all apply.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -27,13 +14,11 @@ from . import config as config_module
 from .common import BookfetchError
 from .sources import SOURCES, gutenberg
 
-# Z-Library searches only inside a browser (over CDP), so it is used only when named in --providers.
 DEFAULT_PROVIDERS = tuple(name for name in SOURCES if name != "zlib")
 KINDS = {
     "ebook": ("annas", "zlib", "gutenberg", "standardebooks", "openlibrary"),
     "paper": ("arxiv",),
 }
-# File extension -> the source's own format key, for sources that offer one work in several formats.
 FORMAT_KEYS = {
     "gutenberg": {"epub": "epub", "azw3": "azw3", "mobi": "mobi", "txt": "txt"},
     "standardebooks": {"epub": "epub", "azw3": "azw3", "kepub": "kepub"},
@@ -47,7 +32,6 @@ ORIGINS = {
     "openlibrary": "Open Library",
     "arxiv": "arXiv",
 }
-# The MARC language codes some catalogues use -> ISO 639-1.
 MARC = {
     "eng": "en",
     "chi": "zh",
@@ -82,7 +66,6 @@ def note(message: str) -> None:
 
 
 def language_code(value: str) -> str:
-    """'English [en]', 'en-US', 'eng' -> a language code ('' when there is none)."""
     value = (value or "").strip()
     bracket = re.search(r"\[([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)?)\]", value)
     if bracket:
@@ -95,7 +78,6 @@ def language_code(value: str) -> str:
 
 
 def size_bytes(value: str) -> int | None:
-    """'7.5 MB' -> bytes (bookfetch prints sizes in binary units)."""
     m = SIZE_RE.fullmatch((value or "").strip())
     return int(float(m.group(1)) * UNITS[m.group(2).upper()]) if m else None
 
@@ -106,14 +88,12 @@ def year_of(value: str) -> int | None:
 
 
 def base_id(source: str, ident: str) -> str:
-    """The work's id without the format suffix a source adds when a format was asked for."""
     keys = set(FORMAT_KEYS.get(source, {}).values())
     head, sep, tail = ident.rpartition(":")
     return head if sep and tail in keys else ident
 
 
 def result_of(row: dict, kind: str) -> dict:
-    """One bookfetch search row in the protocol's shape."""
     source = row["source"]
     ident = base_id(source, row["id"])
     extension = (row.get("extension") or "").lower()
@@ -149,7 +129,6 @@ def result_of(row: dict, kind: str) -> dict:
 
 
 def standard_format(key: str) -> str:
-    """A Standard Ebooks format key -> its file extension ('advanced' is an epub too, offered as epub)."""
     return {"epub": "epub", "azw3": "azw3", "kepub": "kepub"}.get(key, "")
 
 
@@ -161,7 +140,6 @@ def split_id(value: str) -> tuple[str, str]:
 
 
 def open_source(cfg, name: str, account: str | None):
-    """The first usable account's source object, or an error saying why none is."""
     accounts = cfg.select(name, account)
     if not accounts:
         raise BookfetchError(f"{name}: {SOURCES[name].NOT_CONFIGURED}")
@@ -221,7 +199,6 @@ def cmd_search(a, cfg) -> int:
     return 0
 
 
-# What each source puts forward for a kind: (list id, labels, the source's own method). Only open sources, one request each.
 TRENDING = {
     "ebook": (
         ("gutenberg", "most-downloaded", {"en": "Most downloaded", "zh": "下载最多", "fr": "Les plus téléchargés"}, "popular"),
@@ -265,7 +242,6 @@ def cmd_trending(a, cfg) -> int:
 def cmd_info(a, cfg) -> int:
     source_name, ident = split_id(a.id)
     if source_name == "gutenberg":
-        # One request: the book's own feed, with every format and its size.
         source = open_source(cfg, "gutenberg", a.account)
         number = base_id("gutenberg", ident)
         info = gutenberg.parse_book(source.http.get(f"{gutenberg.BASE}/ebooks/{number}.opds", accept="application/atom+xml"), number)
@@ -290,7 +266,6 @@ def cmd_info(a, cfg) -> int:
             }
         )
         return 0
-    # The other sources have no cheap detail request; the id alone says what can be fetched.
     keys = FORMAT_KEYS.get(source_name)
     emit(
         {
@@ -323,7 +298,6 @@ def cmd_download(a, cfg) -> int:
         target = ident
     out = Path(a.output).expanduser()
     out.mkdir(parents=True, exist_ok=True)
-    # Downloaded into a hidden folder first, so a file under its final name in the output folder is always whole.
     scratch = Path(tempfile.mkdtemp(prefix=".bookfetch-", dir=out))
     source = None
     try:
@@ -345,7 +319,6 @@ def cmd_download(a, cfg) -> int:
 
 
 def cmd_cover(a, cfg) -> int:
-    """Write a cover picture; only URLs a source's own allow list accepts are fetched, through that source's HTTP."""
     m = re.fullmatch(r"https://www\.gutenberg\.org/cache/epub/(\d+)/pg\1\.cover\.medium\.jpg", a.url)
     if not m:
         raise BookfetchError("not a cover address bookfetch knows")
@@ -407,7 +380,7 @@ VERBS = {"search": cmd_search, "info": cmd_info, "download": cmd_download, "cove
 
 def run(a: argparse.Namespace, cfg: config_module.Config) -> int:
     if a.verb == "search" and a.offset:
-        emit({"results": []})  # one page only: every source answers its best matches at once
+        emit({"results": []})
         return 0
     try:
         return VERBS[a.verb](a, cfg)

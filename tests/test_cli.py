@@ -41,10 +41,6 @@ class StubSource:
 
 
 def install(monkeypatch, **stubs):
-    """stubs: source name -> StubSource or an exception raised by from_account.
-
-    Each configured source gets an 'env' account from a fake environment variable.
-    """
     for name, module in (("annas", annas), ("zlib", zlib)):
         stub = stubs.get(name)
         if stub is not None:

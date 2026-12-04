@@ -1,5 +1,3 @@
-"""Shared parts of the open sources: no account needed, polite HTTP, no download quota."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -11,12 +9,6 @@ ANONYMOUS = "anonymous"
 
 
 class OpenSource:
-    """Base for sources that work without an account.
-
-    Subclasses set ``name`` and ``limits`` and implement ``make_http``,
-    ``search`` and ``download``. After a download the CLI prints
-    ``downloads_note`` instead of a "downloads left today" count.
-    """
 
     name = ""
     limits = "no account quota"
@@ -48,7 +40,6 @@ class OpenSource:
 
 
 def no_account(env: Mapping[str, str] | None = None) -> Account | None:
-    """``env_account`` for sources without accounts."""
     return None
 
 

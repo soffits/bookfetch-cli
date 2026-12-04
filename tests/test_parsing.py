@@ -38,7 +38,6 @@ def test_parse_quota():
 
 
 def test_parse_quota_expired_membership_is_none():
-    # An expired tier stays on the page as a struck-through line before "Membership: None".
     q = parse_quota((FIXTURES / "account_expired.html").read_text(encoding="utf-8"))
     assert q == {"membership": "none (Example Tier (50) expired 2026-11-17)"}
 

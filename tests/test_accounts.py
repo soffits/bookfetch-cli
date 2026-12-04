@@ -48,8 +48,6 @@ def load(path=None, env=None, warn=None):
     return config.load(str(path) if path else None, env=env or {}, warn=warn or (lambda m: None))
 
 
-# --- config file parsing and precedence ---------------------------------------
-
 
 def test_file_accounts_in_order_with_tilde_expanded(tmp_path):
     cfg = load(write(tmp_path), env={"HOME": "/home/reader"})
@@ -128,8 +126,6 @@ def test_secret_from_file_and_inline(tmp_path):
         annas.account_key(acc)
 
 
-# --- permission warning ---------------------------------------------------------
-
 
 def test_warns_once_about_readable_file_with_inline_secrets(tmp_path):
     warnings = []
@@ -147,8 +143,6 @@ def test_no_warning_for_private_file_or_file_paths_only(tmp_path):
     load(write(tmp_path, "[annas.accounts.a]\nkey_file = '~/k'\n", mode=0o644, name="paths.toml"), warn=warnings.append)
     assert warnings == []
 
-
-# --- secrets stay out of output -------------------------------------------------
 
 
 def test_secrets_never_in_repr_or_accounts_output(tmp_path, monkeypatch, capsys):
@@ -187,11 +181,8 @@ def test_accounts_command_without_anything(capsys, tmp_path):
     assert out.count("  no accounts") == 2
 
 
-# --- fakes for the CLI ------------------------------------------------------------
-
 
 class FakeSource:
-    """Behaviour per account name: 'ok', or an exception to raise."""
 
     def __init__(self, source, account, behaviour, log):
         self.source, self.account, self.behaviour, self.log = source, account, behaviour, log
@@ -222,7 +213,6 @@ class FakeSource:
 
 
 def fake_accounts(monkeypatch, tmp_path, behaviours):
-    """behaviours: {"annas": {"a1": "ok" | Exception, ...}, "zlib": {...}} -> config path and call log."""
     lines = []
     for source, accounts in behaviours.items():
         for name in accounts:
@@ -240,8 +230,6 @@ def fake_accounts(monkeypatch, tmp_path, behaviours):
         monkeypatch.setattr(module.Source, "from_account", classmethod(from_account))
     return path, log
 
-
-# --- account selection ------------------------------------------------------------
 
 
 def test_search_uses_first_account_only(monkeypatch, tmp_path, capsys):
@@ -267,8 +255,6 @@ def test_unknown_account_is_an_error(monkeypatch, tmp_path, capsys):
     assert "no account named 'z1' for annas (configured: annas/a1)" in err
     assert log == []
 
-
-# --- fallback ----------------------------------------------------------------------
 
 
 def test_search_falls_back_when_login_fails(monkeypatch, tmp_path, capsys):
@@ -339,8 +325,6 @@ def test_quota_all_failing_exit_1(monkeypatch, tmp_path, capsys):
     assert cli.main(["--config", str(path), "quota", "--source", "annas"]) == 1
     assert capsys.readouterr().out == "annas/a1: error: cannot read key file /x\n"
 
-
-# --- the real sources detect exhausted quota -----------------------------------------
 
 
 class FakeTransport:

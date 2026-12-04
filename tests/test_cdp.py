@@ -34,12 +34,10 @@ def reader(data: bytes):
 
 
 def test_accept_key_rfc_example():
-    # The worked example from RFC 6455 section 1.3.
     assert accept_key("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
 
 
 def test_encode_small_masked_frame_rfc_example():
-    # RFC 6455 section 5.7: a masked "Hello".
     frame = encode_frame(b"Hello", OP_TEXT, mask=bytes.fromhex("37fa213d"))
     assert frame == bytes.fromhex("818537fa213d7f9f4d5158")
 
@@ -79,7 +77,6 @@ def server_frame(payload: bytes, opcode=OP_TEXT, fin=True) -> bytes:
 
 
 class FakeServer:
-    """A one-connection WebSocket server on localhost that replays scripted frames."""
 
     def __init__(self, replies, bad_accept=False):
         self.sock = socket.socket()
@@ -124,7 +121,7 @@ class FakeServer:
                     fin, opcode, payload = read_frame(recv)
                     self.received.append((opcode, payload))
                     conn.sendall(reply(payload) if callable(reply) else reply)
-                while True:  # collect anything else (pong, close)
+                while True:
                     self.received.append(read_frame(recv)[1:])
             except (EOFError, OSError, ValueError):
                 pass
@@ -135,7 +132,7 @@ def test_websocket_round_trip_with_fragments_and_ping():
 
     def reply(payload):
         msg = json.loads(payload)
-        body = json.dumps({"id": 99, "method": "Event"}).encode()  # an unrelated event first
+        body = json.dumps({"id": 99, "method": "Event"}).encode()
         text = json.dumps({"id": msg["id"], "result": {"result": {"value": big}}}).encode()
         half = len(text) // 2
         return (
