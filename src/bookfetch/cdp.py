@@ -136,7 +136,6 @@ class WebSocket:
 
 
 class Page:
-
     def __init__(self, ws: WebSocket):
         self.ws = ws
         self.next_id = 0
@@ -163,7 +162,6 @@ class Page:
 
 
 class Browser:
-
     def __init__(self, endpoint: str, timeout: float = 60):
         self.endpoint = endpoint.rstrip("/")
         self.timeout = timeout

@@ -146,7 +146,6 @@ def not_configured(name: str, wanted: str | None) -> str:
 
 
 class AccountFailed(Exception):
-
     def __init__(self, account: Account, error: BookfetchError, several: bool):
         self.account, self.error, self.several = account, error, several
 

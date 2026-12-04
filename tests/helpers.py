@@ -16,7 +16,6 @@ def fixture(name: str) -> bytes:
 
 
 class FakeWeb(urllib.request.HTTPSHandler):
-
     def __init__(self, routes):
         super().__init__()
         self.routes = routes

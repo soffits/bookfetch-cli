@@ -175,7 +175,6 @@ def decode(status: int, text: str, what: str) -> dict:
 
 
 class HttpTransport:
-
     browser = False
 
     def __init__(self, domain: str, opener: urllib.request.OpenerDirector | None = None):
@@ -225,7 +224,6 @@ FETCH_FILE_JS = """(async () => {
 
 
 class BrowserTransport:
-
     browser = True
 
     def __init__(self, endpoint: str, domain: str, browser: Browser | None = None, wait: float = 60):
@@ -347,7 +345,6 @@ def tidy_name(name: str) -> str:
 
 
 class Source:
-
     name = NAME
     id_help = "ID/HASH"
 

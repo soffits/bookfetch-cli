@@ -20,7 +20,6 @@ def make_cookie(name):
 
 
 class FakeOpener:
-
     def __init__(self, session_holder, routes, login_ok=True):
         self.holder = session_holder
         self.routes = routes

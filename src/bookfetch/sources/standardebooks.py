@@ -127,7 +127,6 @@ def parse_search(data: bytes, ext: str | None = None) -> list[dict]:
 
 
 class DownloadLog:
-
     def __init__(self, path: Path | None, clock: Callable[[], float] = time.time, sleep: Callable[[float], None] = time.sleep):
         self.path = path
         self.clock = clock

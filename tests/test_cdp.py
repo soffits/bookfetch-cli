@@ -77,7 +77,6 @@ def server_frame(payload: bytes, opcode=OP_TEXT, fin=True) -> bytes:
 
 
 class FakeServer:
-
     def __init__(self, replies, bad_accept=False):
         self.sock = socket.socket()
         self.sock.bind(("127.0.0.1", 0))

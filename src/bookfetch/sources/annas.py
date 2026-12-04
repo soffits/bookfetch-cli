@@ -267,7 +267,6 @@ def split_info(info: str) -> dict[str, str]:
 
 
 class Source:
-
     name = NAME
     id_help = "MD5"
 

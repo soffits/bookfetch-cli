@@ -21,7 +21,6 @@ HTML_START = (b"<!doctype html", b"<html")
 
 
 class HttpError(BookfetchError):
-
     def __init__(self, message: str, status: int = 0):
         super().__init__(message)
         self.status = status
@@ -32,7 +31,6 @@ class RateLimitedError(HttpError):
 
 
 class Pacer:
-
     def __init__(self, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
         self.clock = clock
         self.sleep = sleep
@@ -47,7 +45,6 @@ class Pacer:
 
 
 class Rule:
-
     def __init__(self, host: str, path: str):
         self.host = re.compile(host)
         self.path = re.compile(path)
@@ -69,7 +66,6 @@ class _GuardedRedirects(urllib.request.HTTPRedirectHandler):
 
 
 class Http:
-
     def __init__(
         self,
         name: str,

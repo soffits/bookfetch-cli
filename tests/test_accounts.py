@@ -48,7 +48,6 @@ def load(path=None, env=None, warn=None):
     return config.load(str(path) if path else None, env=env or {}, warn=warn or (lambda m: None))
 
 
-
 def test_file_accounts_in_order_with_tilde_expanded(tmp_path):
     cfg = load(write(tmp_path), env={"HOME": "/home/reader"})
     assert [a.name for a in cfg.accounts["annas"]] == ["main", "spare"]
@@ -126,7 +125,6 @@ def test_secret_from_file_and_inline(tmp_path):
         annas.account_key(acc)
 
 
-
 def test_warns_once_about_readable_file_with_inline_secrets(tmp_path):
     warnings = []
     path = write(tmp_path, mode=0o644)
@@ -142,7 +140,6 @@ def test_no_warning_for_private_file_or_file_paths_only(tmp_path):
     load(write(tmp_path, mode=0o600), warn=warnings.append)
     load(write(tmp_path, "[annas.accounts.a]\nkey_file = '~/k'\n", mode=0o644, name="paths.toml"), warn=warnings.append)
     assert warnings == []
-
 
 
 def test_secrets_never_in_repr_or_accounts_output(tmp_path, monkeypatch, capsys):
@@ -181,9 +178,7 @@ def test_accounts_command_without_anything(capsys, tmp_path):
     assert out.count("  no accounts") == 2
 
 
-
 class FakeSource:
-
     def __init__(self, source, account, behaviour, log):
         self.source, self.account, self.behaviour, self.log = source, account, behaviour, log
         self.downloads_left = 4
@@ -231,7 +226,6 @@ def fake_accounts(monkeypatch, tmp_path, behaviours):
     return path, log
 
 
-
 def test_search_uses_first_account_only(monkeypatch, tmp_path, capsys):
     path, log = fake_accounts(monkeypatch, tmp_path, {"annas": {"a1": "ok", "a2": "ok"}, "zlib": {"z1": "ok"}})
     assert cli.main(["--config", str(path), "search", "q", "--json"]) == 0
@@ -254,7 +248,6 @@ def test_unknown_account_is_an_error(monkeypatch, tmp_path, capsys):
     assert "no account named 'nope' for annas or zlib (configured: annas/a1, zlib/z1)" in err
     assert "no account named 'z1' for annas (configured: annas/a1)" in err
     assert log == []
-
 
 
 def test_search_falls_back_when_login_fails(monkeypatch, tmp_path, capsys):
@@ -324,7 +317,6 @@ def test_quota_all_failing_exit_1(monkeypatch, tmp_path, capsys):
     path, _ = fake_accounts(monkeypatch, tmp_path, {"annas": {"a1": MissingConfigError("cannot read key file /x")}})
     assert cli.main(["--config", str(path), "quota", "--source", "annas"]) == 1
     assert capsys.readouterr().out == "annas/a1: error: cannot read key file /x\n"
-
 
 
 class FakeTransport:

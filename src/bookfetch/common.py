@@ -33,7 +33,6 @@ class QuotaExhaustedError(BookfetchError):
 
 
 class Account:
-
     def __init__(self, source: str, name: str, origin: str, fields: Mapping[str, str], secret_fields: tuple[str, ...] = ()):
         self.source = source
         self.name = name

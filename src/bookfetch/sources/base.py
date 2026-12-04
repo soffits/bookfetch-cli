@@ -9,7 +9,6 @@ ANONYMOUS = "anonymous"
 
 
 class OpenSource:
-
     name = ""
     limits = "no account quota"
 
