@@ -78,7 +78,7 @@ bookfetch accounts
 
 `quota` shows recent download usage for every configured account, one line each, labelled like `annas/main`. For the open sources it shows their limits instead. An account that fails shows its error on its own line and the others are still listed.
 
-`accounts` (or `config`) lists the accounts for each source, where each one comes from, and the domains in use. The open sources show a built-in account called `anonymous`. It never prints keys, passwords or the Standard Ebooks email.
+`accounts` (or `config`) lists the accounts for each source, where each one comes from, and the domains in use. The open sources show a built-in account called `anonymous`. It prints the config file path, the Z-Library email and the key and password file paths as they are, so read the output before sharing it; keys, passwords and the Standard Ebooks email show only as `set`.
 
 Exit codes: 0 when at least one source worked, 1 when every source that was tried failed, 2 when no source was available.
 

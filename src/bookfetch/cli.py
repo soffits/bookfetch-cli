@@ -36,6 +36,13 @@ examples:
   bookfetch accounts
 """
 
+ACCOUNTS_HELP = "list configured accounts and where they come from (no keys or passwords)"
+ACCOUNTS_DESCRIPTION = (
+    "List configured accounts and where they come from. It prints the config file path, the Z-Library email and "
+    "the key and password file paths as they are, so read the output before sharing it. Keys, passwords and the "
+    "Standard Ebooks email show only as 'set'."
+)
+
 DEFAULT_LIMIT_ONE = 10
 DEFAULT_LIMIT_ALL = 5
 
@@ -87,7 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
     qp = sub.add_parser("quota", help="show download usage for each account")
     qp.add_argument("--source", type=source_list, default="all", metavar="NAMES", help=SOURCE_HELP)
     add_common(qp, top=False)
-    ap = sub.add_parser("accounts", aliases=["config"], help="list configured accounts and where they come from (no secrets)")
+    ap = sub.add_parser("accounts", aliases=["config"], help=ACCOUNTS_HELP, description=ACCOUNTS_DESCRIPTION)
     ap.add_argument("--source", type=source_list, default="all", metavar="NAMES", help=SOURCE_HELP)
     add_common(ap, top=False)
     protocol.add_parser(sub)
