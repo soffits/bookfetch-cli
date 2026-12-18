@@ -9,7 +9,7 @@ from bookfetch.sources import annas, zlib
 from bookfetch.sources.annas import AnnasError, NoDownloadsLeftError
 from bookfetch.sources.zlib import Client, Credentials, ZlibError
 
-SECRET_KEY = "annas-SECRET-key-123"
+SECRET_KEY = "annas-SECRET-key-123"  # gitleaks:allow
 SECRET_PW = "zlib-SECRET-pw-456"
 
 CONFIG = f"""
