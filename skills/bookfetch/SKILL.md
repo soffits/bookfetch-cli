@@ -16,7 +16,7 @@ Never print, echo, or paste a key, password, cookie, or Standard Ebooks patron e
 bookfetch search "title author" [--source NAME[,NAME...]|all] [--ext epub|pdf|txt|azw3] [--lang en] [--limit 5] [--json]
 bookfetch download SOURCE:ID --out DIR [--name FILE]
 bookfetch quota [--source NAME[,NAME...]|all]
-bookfetch accounts            # accounts and where they come from; no secrets
+bookfetch accounts            # accounts and where they come from; shows emails and file paths, no keys or passwords
 # any command: --account NAME (use only that account), --config PATH
 ```
 

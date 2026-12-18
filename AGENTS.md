@@ -44,6 +44,7 @@ uv run pytest
 - Configuration comes from environment variables and the optional TOML config file (stdlib `tomllib`). Environment variables keep working unchanged and define the first account. No hardcoded paths.
 - Only fall back to another account on errors that prove no download was spent (login rejected, no downloads left). Never loop over the same account.
 - Never log, print, or commit a key, password, cookies, or saved pages from a real account. Fixtures must be hand-made.
+- CI's `secrets` job runs gitleaks over the tree. A made-up key in a test that it flags carries `# gitleaks:allow` on its own line, the one kind of comment code may have besides the ones the next rule allows.
 - Only official domains go in `DEFAULT_DOMAINS` (as listed on each source's Wikipedia article).
 - If a site's responses change, update the parser and the synthetic fixture together.
 - A new source is a new module in `sources/` with the same `Source` interface, added to `SOURCES`. Sources that work without an account set `ANONYMOUS = True` and usually subclass `OpenSource`. No plugin framework.

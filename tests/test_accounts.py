@@ -9,7 +9,7 @@ from bookfetch.sources import annas, zlib
 from bookfetch.sources.annas import AnnasError, NoDownloadsLeftError
 from bookfetch.sources.zlib import Client, Credentials, ZlibError
 
-SECRET_KEY = "annas-SECRET-key-123"
+SECRET_KEY = "annas-SECRET-key-123"  # gitleaks:allow
 SECRET_PW = "zlib-SECRET-pw-456"
 
 CONFIG = f"""
@@ -169,6 +169,18 @@ def test_accounts_command_lists_sources(tmp_path, capsys):
     assert out.splitlines()[0] == f"config file: {path}"
     assert "zlib: domains z-lib.sk" in out and "annas:" not in out
     assert [line.split(":")[0].strip() for line in out.splitlines()[2:]] == ["me", "other"]
+
+
+def test_accounts_help_says_it_prints_emails_and_paths(tmp_path, capsys):
+    with pytest.raises(SystemExit) as e:
+        cli.main(["accounts", "--help"])
+    assert e.value.code == 0
+    text = " ".join(capsys.readouterr().out.split())
+    for words in ("Z-Library email", "file paths", "Standard Ebooks email", "only as 'set'"):
+        assert words in text, words
+    assert cli.main(["--config", str(write(tmp_path)), "accounts"]) == 0
+    out = capsys.readouterr().out
+    assert "email me@example.com" in out and "key_file " + os.path.expanduser("~/keys/main") in out
 
 
 def test_accounts_command_without_anything(capsys, tmp_path):
